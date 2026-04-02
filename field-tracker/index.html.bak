@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Field Tracker" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Field Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f5f5f0;
+      --bg3: #eeeee8;
+      --text: #1a1a18;
+      --text2: #6b6b66;
+      --text3: #9a9a94;
+      --border: rgba(0,0,0,0.10);
+      --border2: rgba(0,0,0,0.18);
+      --green: #1D9E75;
+      --green-bg: #E1F5EE;
+      --green-text: #0F6E56;
+      --blue: #378ADD;
+      --blue-bg: #E6F1FB;
+      --blue-text: #185FA5;
+      --red: #E24B4A;
+      --red-bg: #FCEBEB;
+      --red-text: #A32D2D;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg2: #2a2a27;
+        --bg3: #333330;
+        --text: #f0f0ec;
+        --text2: #9a9a94;
+        --text3: #6b6b66;
+        --border: rgba(255,255,255,0.10);
+        --border2: rgba(255,255,255,0.18);
+        --green-bg: #085041;
+        --green-text: #9FE1CB;
+        --blue-bg: #0C447C;
+        --blue-text: #B5D4F4;
+        --red-bg: #791F1F;
+        --red-text: #F7C1C1;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, 'SF Pro Text', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      padding-top: calc(var(--safe-top) + 16px);
+      padding-bottom: calc(var(--safe-bottom) + 16px);
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    .header { margin-bottom: 20px; }
+    .header h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+    .header p { font-size: 14px; color: var(--text2); margin-top: 3px; }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .metric {
+      background: var(--bg2);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 3px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric-value { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input[type=text] {
+      flex: 1;
+      height: 44px;
+      padding: 0 12px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--bg2);
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type=text]:focus { border-color: var(--blue); }
+    input[type=text]::placeholder { color: var(--text3); }
+
+    .btn {
+      height: 44px;
+      padding: 0 16px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      -webkit-appearance: none;
+      transition: opacity 0.1s;
+    }
+    .btn:active { opacity: 0.65; }
+    .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn-green { background: var(--green-bg); color: var(--green-text); border-color: transparent; }
+    .btn-blue { background: var(--blue-bg); color: var(--blue-text); border-color: transparent; }
+    .btn-red { background: var(--red-bg); color: var(--red-text); border-color: transparent; }
+    .btn-sm { height: 34px; font-size: 13px; padding: 0 12px; }
+    .btn-full { width: 100%; margin-bottom: 8px; }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: var(--bg2);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+    .status-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--bg3);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-dot.active { background: var(--green); }
+    .status-dot.driving { background: var(--blue); }
+    .status-text { font-size: 14px; color: var(--text); flex: 1; line-height: 1.3; }
+    .timer-display {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    .action-col { display: flex; flex-direction: column; gap: 8px; }
+
+    .log-empty { text-align: center; padding: 24px 0; color: var(--text3); font-size: 14px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 5px 6px; color: var(--text3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 0.5px solid var(--border); }
+    td { padding: 9px 6px; border-bottom: 0.5px solid var(--border); color: var(--text); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .badge-site { background: var(--green-bg); color: var(--green-text); }
+    .badge-drive { background: var(--blue-bg); color: var(--blue-text); }
+
+    .dur { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+    .clear-row { margin-top: 10px; display: flex; justify-content: flex-end; }
+
+    .install-banner {
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .install-banner strong { font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Field Tracker</h1>
+    <p>Drive time &amp; on-site time logger</p>
+  </div>
+
+  <div id="installBanner" class="install-banner">
+    <strong>Add to Home Screen:</strong> tap the Share button in Safari, then "Add to Home Screen" for the full app experience.
+  </div>
+
+  <div class="metric-row">
+    <div class="metric">
+      <div class="metric-label">Sites</div>
+      <div class="metric-value" id="metSites">0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">On-site</div>
+      <div class="metric-value" id="metSiteTime">0:00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Driving</div>
+      <div class="metric-value" id="metDriveTime">0:00</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Current session</div>
+    <div class="input-row">
+      <input type="text" id="siteNameInput" placeholder="Site name (e.g. Array 11)" autocomplete="off" autocorrect="off" />
+      <button class="btn btn-primary" onclick="startAtSite()">Arrive</button>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      <div class="status-dot" id="statusDot"></div>
+      <div class="status-text" id="statusText">Enter a site name and tap Arrive to begin</div>
+      <div class="timer-display" id="timerDisplay">—</div>
+    </div>
+
+    <div class="action-col" id="actionCol"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Session log</div>
+    <div id="logContainer">
+      <div class="log-empty">No entries yet</div>
+    </div>
+    <div class="clear-row" id="clearRow" style="display:none;">
+      <button class="btn btn-red btn-sm" onclick="clearLog()">Clear log</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  const isStandalone = window.navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS && !isStandalone) {
+    document.getElementById('installBanner').style.display = 'block';
+  }
+
+  let state = 'idle';
+  let currentSite = null;
+  let timerStart = null;
+  let timerInterval = null;
+  let log = [];
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem('fieldtracker');
+      if (saved) {
+        const d = JSON.parse(saved);
+        log = d.log || [];
+        state = d.state || 'idle';
+        currentSite = d.currentSite || null;
+        if (d.timerStart && state !== 'idle') {
+          timerStart = d.timerStart;
+          timerInterval = setInterval(updateTimer, 1000);
+        }
+      }
+    } catch(e) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem('fieldtracker', JSON.stringify({ log, state, currentSite, timerStart }));
+    } catch(e) {}
+  }
+
+  function fmt(ms) {
+    const s = Math.floor(ms / 1000);
+    const m = Math.floor(s / 60);
+    const h = Math.floor(m / 60);
+    if (h > 0) return h + ':' + String(m % 60).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+    return m + ':' + String(s % 60).padStart(2,'0');
+  }
+
+  function fmtShort(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const h = Math.floor(m / 60);
+    if (h > 0) return h + 'h ' + (m % 60) + 'm';
+    return m + 'm ' + (totalSec % 60) + 's';
+  }
+
+  function startTimer(fromTime) {
+    timerStart = fromTime || Date.now();
+    timerInterval = setInterval(updateTimer, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    const elapsed = Date.now() - timerStart;
+    timerStart = null;
+    return elapsed;
+  }
+
+  function updateTimer() {
+    if (!timerStart) return;
+    document.getElementById('timerDisplay').textContent = fmt(Date.now() - timerStart);
+  }
+
+  function startAtSite() {
+    const name = document.getElementById('siteNameInput').value.trim();
+    if (!name) { document.getElementById('siteNameInput').focus(); return; }
+    if (state === 'driving') {
+      const driveMs = stopTimer();
+      log.push({ type: 'drive', from: currentSite, to: name, ms: driveMs });
+    }
+    if (state !== 'idle' && state !== 'driving') return;
+    currentSite = name;
+    state = 'onsite';
+    document.getElementById('siteNameInput').value = '';
+    startTimer();
+    saveState();
+    render();
+  }
+
+  function leaveSite() {
+    const ms = stopTimer();
+    log.push({ type: 'site', name: currentSite, ms });
+    state = 'driving';
+    startTimer();
+    saveState();
+    render();
+  }
+
+  function arriveNextSite() {
+    const name = document.getElementById('siteNameInput').value.trim();
+    if (!name) { document.getElementById('siteNameInput').focus(); return; }
+    const driveMs = stopTimer();
+    log.push({ type: 'drive', from: currentSite, to: name, ms: driveMs });
+    currentSite = name;
+    state = 'onsite';
+    document.getElementById('siteNameInput').value = '';
+    startTimer();
+    saveState();
+    render();
+  }
+
+  function endDay() {
+    if (state === 'onsite') {
+      const ms = stopTimer();
+      log.push({ type: 'site', name: currentSite, ms });
+    } else if (state === 'driving') {
+      stopTimer();
+    }
+    state = 'idle';
+    currentSite = null;
+    saveState();
+    render();
+  }
+
+  function clearLog() {
+    if (!confirm('Clear all log entries?')) return;
+    log = [];
+    state = 'idle';
+    currentSite = null;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerStart = null;
+    saveState();
+    render();
+  }
+
+  function render() {
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    const display = document.getElementById('timerDisplay');
+    const actions = document.getElementById('actionCol');
+
+    dot.className = 'status-dot';
+    actions.innerHTML = '';
+
+    if (state === 'onsite') {
+      dot.classList.add('active');
+      text.textContent = 'On site: ' + currentSite;
+      if (timerStart) display.textContent = fmt(Date.now() - timerStart);
+      actions.innerHTML = `
+        <button class="btn btn-green btn-full" onclick="leaveSite()">Leave site → start driving</button>
+        <button class="btn btn-red btn-full" onclick="endDay()">End day</button>`;
+    } else if (state === 'driving') {
+      dot.classList.add('driving');
+      text.textContent = 'Driving from: ' + currentSite;
+      if (timerStart) display.textContent = fmt(Date.now() - timerStart);
+      actions.innerHTML = `
+        <button class="btn btn-blue btn-full" onclick="arriveNextSite()">Arrive at next site</button>
+        <button class="btn btn-red btn-full" onclick="endDay()">End day</button>`;
+    } else {
+      text.textContent = 'Enter a site name and tap Arrive to begin';
+      display.textContent = '—';
+    }
+
+    renderMetrics();
+    renderLog();
+  }
+
+  function renderMetrics() {
+    const sites = log.filter(e => e.type === 'site');
+    const drives = log.filter(e => e.type === 'drive');
+    document.getElementById('metSites').textContent = sites.length;
+    document.getElementById('metSiteTime').textContent = fmt(sites.reduce((a,e) => a + e.ms, 0));
+    document.getElementById('metDriveTime').textContent = fmt(drives.reduce((a,e) => a + e.ms, 0));
+  }
+
+  function renderLog() {
+    const container = document.getElementById('logContainer');
+    const clearRow = document.getElementById('clearRow');
+    if (log.length === 0) {
+      container.innerHTML = '<div class="log-empty">No entries yet</div>';
+      clearRow.style.display = 'none';
+      return;
+    }
+    clearRow.style.display = 'flex';
+    let html = '<table><thead><tr><th>#</th><th>Type</th><th>Details</th><th style="text-align:right">Time</th></tr></thead><tbody>';
+    log.forEach((e, i) => {
+      if (e.type === 'site') {
+        html += `<tr><td style="color:var(--text3);font-size:12px">${i+1}</td><td><span class="badge badge-site">site</span></td><td>${e.name}</td><td class="dur">${fmtShort(e.ms)}</td></tr>`;
+      } else {
+        html += `<tr><td style="color:var(--text3);font-size:12px">${i+1}</td><td><span class="badge badge-drive">drive</span></td><td style="font-size:12px">${e.from} → ${e.to}</td><td class="dur">${fmtShort(e.ms)}</td></tr>`;
+      }
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+
+  loadState();
+  render();
+</script>
+</body>
+</html>
